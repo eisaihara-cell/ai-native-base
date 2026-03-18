@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Native Base</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f8f9fa;--surface:#fff;--surface2:#f1f3f5;--border:#e9ecef;
+    --accent:#3b82f6;--accent-light:#eff6ff;--accent2:#8b5cf6;--accent3:#10b981;
+    --danger:#ef4444;--text:#1a1a2e;--text-muted:#6b7280;
+    --shadow:0 1px 4px rgba(0,0,0,0.06);--shadow-md:0 4px 16px rgba(0,0,0,0.1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;}
+
+  /* ── NAV ── */
+  #viewer-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:60px;background:#fff;border-bottom:1px solid var(--border);}
+  .nav-logo{font-weight:700;font-size:1rem;color:var(--text);display:flex;align-items:center;gap:8px;}
+  .nav-logo .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+  .nav-links{display:flex;gap:4px;list-style:none;}
+  .nav-links a{display:block;padding:6px 14px;color:var(--text-muted);text-decoration:none;font-size:0.85rem;border-radius:6px;transition:all .15s;cursor:pointer;}
+  .nav-links a:hover,.nav-links a.active{color:var(--accent);background:var(--accent-light);}
+  .nav-right{display:flex;align-items:center;gap:10px;}
+  .nav-group{font-size:0.75rem;color:var(--text-muted);border:1px solid var(--border);padding:4px 12px;border-radius:20px;background:var(--surface2);}
+  .admin-btn{font-size:0.75rem;color:var(--text-muted);cursor:pointer;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
+  .admin-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ── VIEWER ── */
+  #viewer-app{padding-top:60px;}
+  .v-section{display:none;}.v-section.active{display:block;}
+  .page-wrap{padding:48px 40px;max-width:1100px;margin:0 auto;}
+
+  /* ── HERO ── */
+  .hero{margin-bottom:40px;animation:fadeUp .5s ease both;}
+  .hero-inner{background:linear-gradient(135deg,#1e293b 0%,#1e3a5f 100%);border-radius:20px;padding:40px 48px;position:relative;overflow:hidden;}
+  .hero-inner::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;border-radius:50%;background:rgba(59,130,246,.15);}
+  .hero-inner::after{content:'';position:absolute;bottom:-40px;right:80px;width:140px;height:140px;border-radius:50%;background:rgba(139,92,246,.1);}
+  .hero-eyebrow{font-size:0.7rem;color:#93c5fd;text-transform:uppercase;letter-spacing:.15em;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .hero-eyebrow::before{content:'';display:inline-block;width:20px;height:2px;background:#3b82f6;border-radius:2px;}
+  .hero h1{font-weight:700;font-size:clamp(1.9rem,3.5vw,2.7rem);line-height:1.15;color:#fff;margin-bottom:14px;position:relative;}
+  .hero h1 .accent{color:#60a5fa;}
+  .hero-desc{color:#94a3b8;font-size:0.9rem;line-height:1.75;max-width:480px;position:relative;}
+  .hero-tag{display:inline-flex;align-items:center;gap:6px;margin-top:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:6px 14px;border-radius:20px;font-size:0.75rem;color:#cbd5e1;position:relative;}
+  .hero-tag .pulse{width:6px;height:6px;border-radius:50%;background:#10b981;animation:blink 1.8s ease-in-out infinite;}
+
+  /* ── TOP CARDS ROW ── */
+  .top-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;animation:fadeUp .5s .08s ease both;}
+
+  /* progress card */
+  .prog-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;box-shadow:var(--shadow);}
+  .prog-card-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px;}
+  .prog-card-label{font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;}
+  .prog-card-nums{font-size:2rem;font-weight:700;color:var(--text);line-height:1;}
+  .prog-card-nums span{font-size:1rem;font-weight:400;color:var(--text-muted);}
+  .prog-pct{font-size:1.4rem;font-weight:700;color:var(--accent);}
+  .prog-bar{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);border-radius:4px;transition:width .7s ease;}
+  .prog-steps{display:flex;gap:4px;margin-top:10px;}
+  .prog-step{flex:1;height:4px;border-radius:2px;background:var(--surface2);transition:background .3s;}
+  .prog-step.done{background:var(--accent3);}
+  .prog-step.current{background:var(--accent);}
+
+  /* stat card */
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;}
+  .stat-value{font-size:2rem;font-weight:700;color:var(--accent);}
+  .stat-label{font-size:0.76rem;color:var(--text-muted);margin-top:4px;}
+  .stat-icon{font-size:1.3rem;margin-bottom:8px;}
+
+  /* ── NAV CARDS ── */
+  .nav-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px;animation:fadeUp .5s .16s ease both;}
+  .nav-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;cursor:pointer;transition:all .2s;position:relative;box-shadow:var(--shadow);}
+  .nav-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+  .nc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:10px;}
+  .nc-blue{background:#eff6ff;}.nc-orange{background:#fff7ed;}.nc-purple{background:#f5f3ff;}
+  .nav-card h3{font-size:0.88rem;font-weight:700;margin-bottom:4px;}
+  .nav-card p{color:var(--text-muted);font-size:0.78rem;line-height:1.5;}
+  .nc-arrow{position:absolute;bottom:16px;right:16px;color:var(--text-muted);font-size:0.85rem;transition:all .2s;}
+  .nav-card:hover .nc-arrow{color:var(--accent);transform:translate(2px,-2px);}
+
+  /* ── NEXT SESSION ── */
+  .next-box{animation:fadeUp .5s .24s ease both;}
+  .section-label{font-size:0.88rem;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:10px;color:var(--text-muted);}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+  .next-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;}
+  .next-date-col{background:linear-gradient(160deg,#1e293b,#1e3a5f);color:#fff;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:110px;gap:2px;flex-shrink:0;}
+  .nd-year{font-size:0.65rem;color:#94a3b8;letter-spacing:.08em;}
+  .nd-month{font-size:0.8rem;font-weight:700;color:#93c5fd;letter-spacing:.1em;text-transform:uppercase;}
+  .nd-day{font-size:2.8rem;font-weight:700;line-height:1;color:#fff;}
+  .nd-wday{font-size:0.75rem;color:#94a3b8;margin-top:2px;}
+  .next-body{padding:20px 24px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;}
+  .next-badge{display:inline-flex;align-items:center;gap:5px;background:#eff6ff;color:var(--accent);font-size:0.62rem;font-weight:700;padding:3px 10px;border-radius:20px;width:fit-content;}
+  .next-badge .dot2{width:5px;height:5px;border-radius:50%;background:var(--accent);}
+  .next-body h3{font-size:0.95rem;font-weight:700;}
+  .next-body p{font-size:0.82rem;color:var(--text-muted);line-height:1.5;}
+  .next-members{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;}
+  .member-chip{font-size:0.68rem;padding:2px 9px;border-radius:20px;background:var(--surface2);color:var(--text-muted);border:1px solid var(--border);}
+  .member-chip.lecturer{background:#eff6ff;color:var(--accent);border-color:#bfdbfe;}
+
+  /* ── AI TOOLS ── */
+  .tools-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;animation:fadeUp .5s .1s ease both;}
+  .tool-chip{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;text-decoration:none;color:var(--text);transition:all .2s;box-shadow:var(--shadow);text-align:center;}
+  .tool-chip:hover{box-shadow:var(--shadow-md);transform:translateY(-3px);border-color:#bfdbfe;}
+  .tool-chip-logo{display:none;}
+  .tool-chip-name{font-size:0.88rem;font-weight:700;}
+  .tool-chip-desc{font-size:0.68rem;color:var(--text-muted);line-height:1.4;}
+  .tool-chip-arrow{font-size:0.62rem;color:var(--text-muted);margin-top:4px;}
+  .tool-chip:hover .tool-chip-arrow{color:var(--accent);}
+
+  /* ── PAGE HEADER ── */
+  .page-header{margin-bottom:28px;animation:fadeUp .5s ease both;}
+  .page-header .eyebrow{font-size:0.7rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+  .page-header h2{font-size:1.7rem;font-weight:700;}
+  .page-header p{color:var(--text-muted);font-size:0.86rem;margin-top:6px;}
+
+  /* ── CURRICULUM ── */
+  .prog-wrap-ci{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 22px;margin-bottom:22px;box-shadow:var(--shadow);animation:fadeUp .5s .05s ease both;}
+  .prog-wrap-ci .prog-label{display:flex;justify-content:space-between;margin-bottom:8px;}
+  .prog-wrap-ci .prog-label span{font-size:0.8rem;color:var(--text-muted);}
+  .prog-wrap-ci .prog-label strong{color:var(--accent);}
+  .curriculum-list{animation:fadeUp .5s .1s ease both;}
+  .ci-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 22px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;gap:16px;align-items:flex-start;}
+  .ci-item.done{border-left:3px solid var(--accent3);}
+  .ci-item.current{border-left:3px solid var(--accent);background:#fafbff;}
+  .ci-item.upcoming{opacity:.7;}
+  .ci-num{flex-shrink:0;width:40px;height:40px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.78rem;color:var(--text-muted);}
+  .ci-item.done .ci-num{border-color:var(--accent3);color:var(--accent3);background:#f0fdf4;}
+  .ci-item.current .ci-num{border-color:var(--accent);color:var(--accent);background:#eff6ff;}
+  .ci-body{flex:1;}
+  .ci-body h4{font-size:0.9rem;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .ci-badge{font-size:0.58rem;font-weight:700;padding:2px 7px;border-radius:4px;}
+  .b-done{background:#dcfce7;color:#15803d;}.b-current{background:#dbeafe;color:#1d4ed8;}.b-upcoming{background:var(--surface2);color:var(--text-muted);}
+  .ci-tool{font-size:0.7rem;color:var(--text-muted);margin-bottom:5px;}
+  .ci-tool strong{color:var(--accent2);}
+  .ci-desc{font-size:0.81rem;color:var(--text-muted);line-height:1.6;margin-bottom:6px;}
+  .ci-gain{font-size:0.75rem;color:var(--accent3);font-weight:500;}
+  .ci-gain::before{content:'✦ ';}
+
+  /* ── ARCHIVE ── */
+  .archive-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;animation:fadeUp .5s .1s ease both;}
+  .arc-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);transition:all .2s;}
+  .arc-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+  .yt-thumb{width:100%;aspect-ratio:16/9;background:#111;position:relative;overflow:hidden;cursor:pointer;}
+  .yt-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .yt-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#fff;font-size:2rem;}
+  .yt-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);opacity:0;transition:opacity .2s;}
+  .yt-thumb:hover .yt-overlay{opacity:1;}
+  .yt-play-btn{width:48px;height:48px;border-radius:50%;background:rgba(239,68,68,.9);display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;}
+  .yt-open-label{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:0.62rem;padding:2px 8px;border-radius:4px;}
+  .arc-info{padding:14px 16px;}
+  .arc-ep{font-size:0.64rem;color:var(--accent);font-weight:700;letter-spacing:.05em;margin-bottom:4px;}
+  .arc-title{font-size:0.86rem;font-weight:700;margin-bottom:4px;}
+  .arc-date{font-size:0.72rem;color:var(--text-muted);}
+  .arc-empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted);font-size:0.86rem;line-height:1.8;}
+
+  /* ── ADMIN NAV ── */
+  #admin-nav{display:none;position:fixed;top:0;left:0;right:0;z-index:100;flex-direction:row;align-items:center;justify-content:space-between;padding:0 40px;height:60px;background:#1e293b;color:#fff;}
+  .anav-logo{font-weight:700;font-size:.95rem;display:flex;align-items:center;gap:8px;}
+  .anav-logo .dot{width:8px;height:8px;border-radius:50%;background:#f59e0b;}
+  .anav-back{background:none;border:1px solid #334155;color:#94a3b8;padding:5px 12px;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s;}
+  .anav-back:hover{color:#fff;border-color:#fff;}
+
+  /* ── ADMIN APP ── */
+  #admin-app{display:none;padding-top:60px;}
+  .admin-wrap{padding:40px;max-width:980px;margin:0 auto;}
+  .admin-header{margin-bottom:24px;padding:22px 28px;background:#1e293b;border-radius:12px;color:#fff;}
+  .admin-header h1{font-size:1.3rem;font-weight:700;margin-bottom:4px;}
+  .admin-header p{color:#94a3b8;font-size:.83rem;}
+  .admin-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:16px;box-shadow:var(--shadow);}
+  .admin-section h2{font-size:.92rem;font-weight:700;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  .form-row{margin-bottom:12px;}
+  .form-row label{display:block;font-size:.75rem;font-weight:600;color:var(--text-muted);margin-bottom:5px;}
+  .form-row input,.form-row textarea,.form-row select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;font-family:'Noto Sans JP',sans-serif;color:var(--text);background:var(--surface);transition:border-color .15s;resize:vertical;}
+  .form-row input:focus,.form-row textarea:focus{outline:none;border-color:var(--accent);}
+  .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{padding:7px 16px;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'Noto Sans JP',sans-serif;}
+  .btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:#2563eb;}
+  .btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{background:#dc2626;}
+  .btn-ghost{background:var(--surface2);color:var(--text-muted);border:1px solid var(--border);}.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-sm{padding:4px 10px;font-size:.74rem;}
+  .btn-save{background:#1e293b;color:#fff;padding:12px 36px;font-size:.9rem;border-radius:10px;}.btn-save:hover{background:#0f172a;}
+  .member-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+  .member-row{display:flex;align-items:center;gap:8px;}
+  .member-row input{flex:1;}
+  .member-row select{width:88px;flex-shrink:0;}
+  .aci-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+  .aci-item{border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .aci-head{padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--surface2);transition:background .15s;user-select:none;}
+  .aci-head:hover{background:#e2e8f0;}
+  .aci-head input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);flex-shrink:0;cursor:pointer;}
+  .aci-head-title{flex:1;font-size:.84rem;font-weight:600;}
+  .aci-head-badge{font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;}
+  .aci-arrow{color:var(--text-muted);font-size:.72rem;transition:transform .2s;}
+  .aci-body{display:none;padding:14px;border-top:1px solid var(--border);background:var(--surface);}
+  .aci-body.open{display:block;}
+  .aci-arrow.open{transform:rotate(180deg);}
+  .yt-admin-item{border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;background:var(--surface2);}
+  .yt-admin-ep{font-size:.7rem;font-weight:700;color:var(--accent);margin-bottom:10px;}
+
+  /* tool admin */
+  .tool-admin-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+  .tool-admin-row{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .tool-admin-row-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .tool-admin-row-top .emoji-input{width:64px;text-align:center;font-size:1.1rem;}
+  .tool-admin-row-top input{flex:1;}
+  .tool-color-row{display:flex;gap:8px;align-items:center;margin-bottom:0;}
+  .color-opt{width:24px;height:24px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .15s;flex-shrink:0;}
+  .color-opt.selected{border-color:var(--text);transform:scale(1.15);}
+
+  /* login */
+  .login-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;}
+  .login-overlay.open{display:flex;}
+  .login-box{background:#fff;border-radius:16px;padding:36px;width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+  .login-box h2{font-size:1.05rem;font-weight:700;margin-bottom:6px;}
+  .login-box p{color:var(--text-muted);font-size:.82rem;margin-bottom:20px;}
+  .login-box input{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:1rem;text-align:center;letter-spacing:.2em;margin-bottom:12px;font-family:monospace;}
+  .login-box input:focus{outline:none;border-color:var(--accent);}
+  .login-err{color:var(--danger);font-size:.76rem;margin-top:6px;min-height:16px;}
+  .toast{position:fixed;bottom:26px;right:26px;background:#1e293b;color:#fff;padding:10px 20px;border-radius:10px;font-size:.83rem;font-weight:600;z-index:9999;transform:translateY(70px);opacity:0;transition:all .3s;}
+  .toast.show{transform:translateY(0);opacity:1;}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  @media(max-width:768px){
+    #viewer-nav,#admin-nav{padding:0 16px;}
+    .nav-links{display:none;}
+    .page-wrap,.admin-wrap{padding:28px 16px;}
+    .top-row{grid-template-columns:1fr 1fr;}
+    .nav-cards{grid-template-columns:1fr 1fr;}
+    .tools-grid{grid-template-columns:repeat(3,1fr);}
+    .archive-grid{grid-template-columns:1fr;}
+    .form-grid-2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== VIEWER NAV ===== -->
+<nav id="viewer-nav">
+  <div class="nav-logo"><div class="dot"></div>AI Native Base</div>
+  <ul class="nav-links">
+    <li><a class="active" onclick="vShow('v-home',this)">Dashboard</a></li>
+    <li><a onclick="vShow('v-curriculum',this)">カリキュラム</a></li>
+    <li><a onclick="vShow('v-archive',this)">アーカイブ</a></li>
+    <li><a onclick="vShow('v-tools',this)">AIツール</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="nav-group">AI Native</div>
+    <div class="admin-btn" onclick="openLogin()">⚙ 管理</div>
+  </div>
+</nav>
+
+<!-- ===== VIEWER APP ===== -->
+<div id="viewer-app">
+
+  <!-- HOME -->
+  <div id="v-home" class="v-section active">
+    <div class="page-wrap">
+
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="hero-eyebrow">AI Native — Learning Hub</div>
+          <h1>AIを学び、使い、<br>創る仲間の<span class="accent">基地。</span></h1>
+          <p class="hero-desc">「知らない」から「使える」へ。そして「創れる」へ。<br>AI Nativeの旅は、ここから始まります。</p>
+          <div class="hero-tag"><span class="pulse"></span>勉強会、進行中</div>
+        </div>
+      </div>
+
+      <!-- Stats & Progress row -->
+      <div class="top-row">
+        <div class="prog-card">
+          <div class="prog-card-top">
+            <div>
+              <div class="prog-card-label">セッション進捗</div>
+              <div class="prog-card-nums" id="vs-nums">0<span> / 0</span></div>
+            </div>
+            <div class="prog-pct" id="vs-pct">0%</div>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" id="vs-fill" style="width:0%"></div></div>
+          <div class="prog-steps" id="vs-steps"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="vs-members">0</div>
+          <div class="stat-label">参加メンバー</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎬</div>
+          <div class="stat-value" id="vs-archive">0</div>
+          <div class="stat-label">アーカイブ動画</div>
+        </div>
+      </div>
+
+      <!-- Nav cards -->
+      <div class="nav-cards">
+        <div class="nav-card" onclick="vShow('v-curriculum',null)">
+          <div class="nc-icon nc-blue">🗺</div>
+          <h3>カリキュラム</h3>
+          <p>学習ステップと進捗を確認。</p>
+          <div class="nc-arrow">↗</div>
+        </div>
+        <div class="nav-card" onclick="vShow('v-archive',null)">
+          <div class="nc-icon nc-orange">🎬</div>
+          <h3>アーカイブ</h3>
+          <p>過去の勉強会動画を振り返る。</p>
+          <div class="nc-arrow">↗</div>
+        </div>
+        <div class="nav-card" onclick="vShow('v-tools',null)">
+          <div class="nc-icon nc-purple">🤖</div>
+          <h3>AIツール図鑑</h3>
+          <p>使うAIに一発でアクセス。</p>
+          <div class="nc-arrow">↗</div>
+        </div>
+      </div>
+
+      <!-- Next session -->
+      <div class="next-box">
+        <div class="section-label">次回の勉強会</div>
+        <div class="next-card">
+          <div class="next-date-col">
+            <div class="nd-year" id="v-year">-</div>
+            <div class="nd-month" id="v-month">-</div>
+            <div class="nd-day" id="v-day">-</div>
+            <div class="nd-wday" id="v-wday">-</div>
+          </div>
+          <div class="next-body">
+            <div class="next-badge"><span class="dot2"></span>NEXT SESSION</div>
+            <h3 id="v-next-title">未定</h3>
+            <p id="v-next-desc"></p>
+            <div class="next-members" id="v-members"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CURRICULUM -->
+  <div id="v-curriculum" class="v-section">
+    <div class="page-wrap">
+      <div class="page-header">
+        <div class="eyebrow">Curriculum</div>
+        <h2>学習カリキュラム</h2>
+        <p>AIネイティブになるための全セッション一覧と進捗。</p>
+      </div>
+      <div class="prog-wrap-ci">
+        <div class="prog-label"><span>全体の進捗</span><strong id="v-prog-txt">0 / 0 完了</strong></div>
+        <div class="prog-bar"><div class="prog-fill" id="v-prog-fill" style="width:0%"></div></div>
+      </div>
+      <div class="curriculum-list" id="v-ci-list"></div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE -->
+  <div id="v-archive" class="v-section">
+    <div class="page-wrap">
+      <div class="page-header">
+        <div class="eyebrow">Archive</div>
+        <h2>アーカイブ動画</h2>
+        <p>参加できなかった回はここから振り返ろう。</p>
+      </div>
+      <div class="archive-grid" id="v-arc-grid"></div>
+    </div>
+  </div>
+
+  <!-- AI TOOLS -->
+  <div id="v-tools" class="v-section">
+    <div class="page-wrap">
+      <div class="page-header">
+        <div class="eyebrow">Tool Directory</div>
+        <h2>AIツール図鑑</h2>
+        <p>勉強会で使うAIに一発でアクセス。タップしてチャット画面へ。</p>
+      </div>
+      <div class="tools-grid" id="v-tools-grid"></div>
+    </div>
+  </div>
+
+</div><!-- /viewer-app -->
+
+<!-- ===== ADMIN NAV ===== -->
+<nav id="admin-nav">
+  <div class="anav-logo"><div class="dot"></div>AI Native Base — 管理画面</div>
+  <button class="anav-back" onclick="exitAdmin()">← 閲覧者ページへ戻る</button>
+</nav>
+
+<!-- ===== ADMIN APP ===== -->
+<div id="admin-app">
+  <div class="admin-wrap">
+    <div class="admin-header">
+      <h1>⚙ 管理画面 Studio</h1>
+      <p>変更・保存した内容は即座に閲覧者ページへ反映されます。</p>
+    </div>
+
+    <!-- 次回セッション -->
+    <div class="admin-section">
+      <h2>📅 次回セッション</h2>
+      <div class="form-grid-2">
+        <div class="form-row"><label>日付</label><input type="date" id="a-date"></div>
+        <div class="form-row"><label>タイトル</label><input type="text" id="a-title" placeholder="例：第二回『AIのすゝめ #1』"></div>
+      </div>
+      <div class="form-row"><label>内容・説明</label><textarea id="a-desc" rows="2"></textarea></div>
+    </div>
+
+    <!-- メンバー -->
+    <div class="admin-section">
+      <h2>👥 参加メンバー</h2>
+      <div class="member-rows" id="a-members"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addMember()">+ メンバーを追加</button>
+    </div>
+
+    <!-- カリキュラム -->
+    <div class="admin-section">
+      <h2>🗺 カリキュラム</h2>
+      <div class="aci-list" id="a-ci-list"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addCi()">+ セッションを追加</button>
+    </div>
+
+    <!-- AIツール -->
+    <div class="admin-section">
+      <h2>🤖 AIツール図鑑</h2>
+      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px;">ツールを選択するとロゴが自動でセットされます。↑↓で表示順を変更できます。</p>
+      <div class="tool-admin-list" id="a-tool-list"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addTool()">+ ツールを追加</button>
+    </div>
+
+    <!-- YouTube -->
+    <div class="admin-section">
+      <h2>🎬 YouTubeアーカイブ</h2>
+      <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px;">YouTubeのURLを貼ると自動でサムネイルを生成します。限定公開URLもそのままペーストしてください。</p>
+      <div id="a-yt-list"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addYt()">+ 動画を追加</button>
+    </div>
+
+    <div style="text-align:center;margin-top:14px;padding-bottom:40px;">
+      <button class="btn btn-save" onclick="saveAll()">💾 保存して閲覧者ページに反映</button>
+    </div>
+  </div>
+</div>
+
+<!-- Viewer Gate -->
+<div class="login-overlay open" id="viewer-gate">
+  <div class="login-box">
+    <h2>🔒 AI Native Base</h2>
+    <p>メンバー専用サイトです。<br>パスワードを入力してください</p>
+    <input type="password" id="gate-pw" placeholder="••••••" onkeydown="if(event.key==='Enter')doGate()">
+    <button class="btn btn-primary" style="width:100%" onclick="doGate()">入る</button>
+    <div class="login-err" id="gate-err"></div>
+  </div>
+</div>
+
+<!-- Admin Login -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <h2>🔒 管理者ログイン</h2>
+    <p>管理者パスワードを入力してください</p>
+    <input type="password" id="login-pw" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()">ログイン</button>
+    <div class="login-err" id="login-err"></div>
+    <div style="margin-top:12px;"><button class="btn btn-ghost btn-sm" onclick="closeLogin()">キャンセル</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── TOOL LOGOS (SVG埋め込み) ──
+const TOOL_LOGOS = {
+  // ChatGPT: 六角形の絡み合うリング（アウトラインスタイル）
+  chatgpt: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+    <path stroke="#fff" stroke-width="5" stroke-linejoin="round" d="
+      M50 15
+      C38 15 28 22 23 32
+      C13 34 6 42 6 52
+      C6 59 9 65 15 69
+      C13 79 18 89 27 94
+      C33 97 40 97 46 94
+      C51 101 59 104 67 101
+      C75 98 80 91 80 83
+      C89 80 95 72 95 63
+      C95 56 92 50 86 46
+      C88 36 83 27 74 22
+      C68 18 59 15 50 15Z
+    "
+    fill="none"/>
+    <path fill="#fff" d="
+      M50 15 C42 15 35 18 30 23
+      L23 32 C18 37 16 44 17 51
+      L23 63 C25 68 29 72 34 74
+      L46 79 C48 80 50 80 52 79
+      L64 74 C69 72 73 68 75 63
+      L81 51 C82 44 80 37 75 32
+      L68 23 C63 18 57 15 50 15Z
+    " opacity="0"/>
+    <g stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M35 26 C27 30 22 38 22 47 L22 54"/>
+      <path d="M22 54 C22 63 27 71 35 75 L42 79"/>
+      <path d="M42 79 C50 83 59 83 67 79 L74 75"/>
+      <path d="M74 75 C82 71 87 63 87 54 L87 47"/>
+      <path d="M87 47 C87 38 82 30 74 26 L67 22"/>
+      <path d="M67 22 C59 18 50 18 42 22 L35 26"/>
+    </g>
+  </svg>`,
+
+  // Gemini
+  gemini: `<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 28C14 26.0633 13.6267 24.2433 12.88 22.54C12.1567 20.8367 11.165 19.355 9.905 18.095C8.645 16.835 7.16333 15.8433 5.46 15.12C3.75667 14.3733 1.93667 14 0 14C1.93667 14 3.75667 13.6383 5.46 12.915C7.16333 12.1683 8.645 11.165 9.905 9.905C11.165 8.645 12.1567 7.16333 12.88 5.46C13.6267 3.75667 14 1.93667 14 0C14 1.93667 14.3617 3.75667 15.085 5.46C15.8317 7.16333 16.835 8.645 18.095 9.905C19.355 11.165 20.8367 12.1683 22.54 12.915C24.2433 13.6383 26.0633 14 28 14C26.0633 14 24.2433 14.3733 22.54 15.12C20.8367 15.8433 19.355 16.835 18.095 18.095C16.835 19.355 15.8317 20.8367 15.085 22.54C14.3617 24.2433 14 26.0633 14 28Z" fill="url(#gem_g)"/><defs><linearGradient id="gem_g" x1="0" y1="28" x2="28" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1C7DEB"/><stop offset="50%" stop-color="#1C69D4"/><stop offset="100%" stop-color="#8AB4F8"/></linearGradient></defs></svg>`,
+
+  // NotebookLM: アーチ型の波線マーク（画像に忠実）
+  notebooklm: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+    <rect width="100" height="100" rx="18" fill="white"/>
+    <!-- 大きなアーチ -->
+    <path d="M15 72 C15 72 15 30 50 30 C85 30 85 72 85 72" stroke="black" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <!-- 中アーチ -->
+    <path d="M27 72 C27 72 27 44 50 44 C73 44 73 72 73 72" stroke="black" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <!-- 小アーチ -->
+    <path d="M39 72 C39 72 39 56 50 56 C61 56 61 72 61 72" stroke="black" stroke-width="11" stroke-linecap="round" fill="none"/>
+  </svg>`,
+
+  // Claude: Anthropic公式マーク
+  claude: `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="#D97757"><path d="m3.127 10.604 3.135-1.76.053-.153-.053-.085H6.11l-.525-.032-1.791-.048-1.554-.065-1.505-.08-.38-.081L0 7.832l.036-.234.32-.214.455.04 1.009.069 1.513.105 1.097.064 1.626.17h.259l.036-.105-.089-.065-.068-.064-1.566-1.062-1.695-1.121-.887-.646-.48-.327-.243-.306-.104-.67.435-.48.585.04.15.04.593.456 1.267.981 1.654 1.218.242.202.097-.068.012-.049-.109-.181-.9-1.626-.96-1.655-.428-.686-.113-.411a2 2 0 0 1-.068-.484l.496-.674L4.446 0l.662.089.279.242.411.94.666 1.48 1.033 2.014.302.597.162.553.06.17h.105v-.097l.085-1.134.157-1.392.154-1.792.052-.504.25-.605.497-.327.387.186.319.456-.045.294-.19 1.23-.37 1.93-.243 1.29h.142l.161-.16.654-.868 1.097-1.372.484-.545.565-.601.363-.287h.686l.505.751-.226.775-.707.895-.585.759-.839 1.13-.524.904.048.072.125-.012 1.897-.403 1.024-.186 1.223-.21.553.258.06.263-.218.536-1.307.323-1.533.307-2.284.54-.028.02.032.04 1.029.098.44.024h1.077l2.005.15.525.346.315.424-.053.323-.807.411-3.631-.863-.872-.218h-.12v.073l.726.71 1.331 1.202 1.667 1.55.084.383-.214.302-.226-.032-1.464-1.101-.565-.497-1.28-1.077h-.084v.113l.295.432 1.557 2.34.08.718-.112.234-.404.141-.444-.08-.911-1.28-.94-1.44-.759-1.291-.093.053-.448 4.821-.21.246-.484.186-.403-.307-.214-.496.214-.98.258-1.28.21-1.016.19-1.263.112-.42-.008-.028-.092.012-.953 1.307-1.448 1.957-1.146 1.227-.274.109-.477-.247.045-.44.266-.39 1.586-2.018.956-1.25.617-.723-.004-.105h-.036l-4.212 2.736-.75.096-.324-.302.04-.496.154-.162 1.267-.871z"/></svg>`,
+
+  // Genspark: 黒背景＋大小2つの四角い星＋下部バー（画像に忠実）
+  genspark: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <rect width="100" height="100" rx="20" fill="black"/>
+    <!-- 大きい星（左） -->
+    <path d="M38 18 C38 18 40 32 44 36 C48 40 62 42 62 42 C62 42 48 44 44 48 C40 52 38 66 38 66 C38 66 36 52 32 48 C28 44 14 42 14 42 C14 42 28 40 32 36 C36 32 38 18 38 18Z" fill="white"/>
+    <!-- 小さい星（右上） -->
+    <path d="M68 16 C68 16 69 23 71.5 25.5 C74 28 81 29 81 29 C81 29 74 30 71.5 32.5 C69 35 68 42 68 42 C68 42 67 35 64.5 32.5 C62 30 55 29 55 29 C55 29 62 28 64.5 25.5 C67 23 68 16 68 16Z" fill="white"/>
+    <!-- 極小の星（右中） -->
+    <path d="M75 48 C75 48 75.5 52 77 53.5 C78.5 55 83 55.5 83 55.5 C83 55.5 78.5 56 77 57.5 C75.5 59 75 63 75 63 C75 63 74.5 59 73 57.5 C71.5 56 67 55.5 67 55.5 C67 55.5 71.5 55 73 53.5 C74.5 52 75 48 75 48Z" fill="white"/>
+    <!-- 下部バー -->
+    <rect x="14" y="74" width="72" height="12" rx="6" fill="white"/>
+  </svg>`,
+
+  notion: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="18" fill="white"/><path d="M12.07 7.33l55.73-4.12c6.84-.59 8.6-.2 12.87 2.75l17.75 12.48c2.94 2.16 3.92 2.75 3.92 5.1v68.2c0 4.51-1.57 7.07-7.06 7.46l-64.72 3.92C25.35 103.5 22.4 102.12 19.26 98.6L3.09 78.83C-.25 74.51-.25 71.56.84 68.02V14.39C.84 10.67 2.41 7.72 7.07 7.33h5z" fill="white"/><path fill-rule="evenodd" clip-rule="evenodd" d="M67.8 3.21L12.07 7.33h-5C2.41 7.72.84 10.67.84 14.39V68.02c0 3.54 0 6.49 3.34 10.81L20.35 98.6c3.14 3.52 6.09 4.9 11.24 4.51l64.72-3.92c5.49-.39 7.06-2.95 7.06-7.46V23.54c0-2.2-.84-2.94-3.33-4.71L80.67 5.96c-4.27-2.95-6.03-3.34-12.87-2.75zm2.95 14.18c-5.69.39-6.87.49-10.02-2.26L51.66 7.14c-.78-.78-1.18-.98.39-1.08l53.59-3.93c4.51-.39 6.87 1.18 8.64 2.55l9.22 6.68c4.12 3.14 4.31 3.53 4.31 7.46V91.3c0 3.33-1.18 5.29-3.92 5.49l-64.72 3.92c-3.14.2-4.7-1.37-4.7-3.93V19.14c0-1.76.39-2.15 1.56-2.35l18.72-3.14v3.74z" fill="#37352F"/><path d="M37.9 19.35V97.7c0 1.18.59 1.57 1.96.79l5.88-3.14c.98-.59 1.37-1.37 1.37-2.75V14.45l-9.21 4.9zM8.64 70.96l-.39 1.96c-.39 1.96 0 2.94.59 3.92l15.97 20.56c1.96 2.55 3.92 2.35 3.92-.39V34.14l-20.09 36.82z" fill="#37352F"/></svg>`,
+
+  custom: null
+};
+
+// Known tool presets
+const TOOL_PRESETS = [
+  {key:'chatgpt',    name:'ChatGPT',    desc:'生成AIのパイオニア',   url:'https://chat.openai.com',          bg:'#000000', logoSize:'80%'},
+  {key:'gemini',     name:'Gemini',     desc:'Googleの最強AI',      url:'https://gemini.google.com',        bg:'#ffffff', logoSize:'90%'},
+  {key:'notebooklm', name:'NotebookLM', desc:'資料読み込み・要約',   url:'https://notebooklm.google.com',    bg:'#ffffff', logoSize:'100%'},
+  {key:'claude',     name:'Claude',     desc:'文章・資料作成の達人', url:'https://claude.ai',                bg:'#F5E6DF', logoSize:'88%'},
+  {key:'genspark',   name:'Genspark',   desc:'自動リサーチ特化',    url:'https://www.genspark.ai',          bg:'#000000', logoSize:'100%'},
+  {key:'notion',     name:'Notion',     desc:'情報整理の基地',      url:'https://notion.so',                bg:'#ffffff', logoSize:'100%'},
+  {key:'custom',     name:'カスタム',   desc:'',                    url:'',                                 bg:'#f1f3f5', logoSize:'100%'},
+];
+
+function getPreset(key){ return TOOL_PRESETS.find(p=>p.key===key)||TOOL_PRESETS[TOOL_PRESETS.length-1]; }
+
+const DEFAULTS = {
+  next:{date:'2025-07-08',title:"第二回『AIのすゝめ #1【生成AIのパイオニア編】』",desc:'そもそもAIって何？ChatGPTに触ってみよう。AIについてのざっくりとしたイメージを整理します。'},
+  members:[
+    {name:'あなた（講師）',role:'lecturer'},
+    {name:'メンバーB',role:'member'},
+    {name:'メンバーC',role:'member'},
+    {name:'メンバーD',role:'member'},
+    {name:'メンバーE',role:'member'}
+  ],
+  curriculum:[
+    {title:"第一回『Notionのすゝめ』",tool:'Notion',desc:'バラバラな情報を一箇所に集めて、自分専用の「情報の基地」を作る。',gain:'頭の中がスッキリ整う感覚。',done:true},
+    {title:"第二回『AIのすゝめ #1【生成AIのパイオニア編】』",tool:'ChatGPT',desc:'そもそもAIって何？ChatGPTに触ってみよう。',gain:'AIについてのざっくりとしたイメージの整理。',done:false},
+    {title:"第三回『AIのすゝめ #2【最強秘書編】』",tool:'Gemini & NotebookLM',desc:'外からも内からもリサーチを完璧に。大量の資料やPDFをAIに読み込ませて一瞬で要約。',gain:'GoogleのAI活用術。膨大な情報から「正解」だけを抜き出す時短術。',done:false},
+    {title:"第四回『AIのすゝめ #3【文章・資料作成の達人編】』",tool:'Claude & Genspark',desc:'人間味のある文章を書く天才作家（Claude）を雇う。面倒な資料作成やリサーチを自動化。',gain:'自分の能力を10倍にする「クリエイティブな右腕」。',done:false},
+    {title:'第五回以降（続く予定…）',tool:'TBD',desc:'カリキュラムは随時追加予定です。',gain:'',done:false}
+  ],
+  tools:[
+    {key:'chatgpt', name:'ChatGPT', desc:'生成AIのパイオニア', url:'https://chat.openai.com'},
+    {key:'gemini',  name:'Gemini',  desc:'Googleの最強AI',   url:'https://gemini.google.com'},
+    {key:'notebooklm', name:'NotebookLM', desc:'資料読み込み・要約', url:'https://notebooklm.google.com'},
+    {key:'claude',  name:'Claude',  desc:'文章・資料作成の達人', url:'https://claude.ai'},
+    {key:'genspark',name:'Genspark',desc:'自動リサーチ特化',  url:'https://www.genspark.ai'},
+  ],
+  youtube:[]
+};
+
+const PW='ainative2025', SK='ainb_v4';
+function load(){try{const r=localStorage.getItem(SK);if(r)return JSON.parse(r);}catch(e){}return JSON.parse(JSON.stringify(DEFAULTS));}
+function save(d){localStorage.setItem(SK,JSON.stringify(d));}
+let D=load();
+
+function h(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ytId(url){if(!url)return null;const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);return m?m[1]:null;}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── VIEWER ──
+function renderViewer(){
+  const done=D.curriculum.filter(c=>c.done).length;
+  const total=D.curriculum.length;
+  const arcs=D.youtube.filter(y=>y.url).length;
+  const pct=total?Math.round(done/total*100):0;
+
+  // stats
+  document.getElementById('vs-nums').innerHTML=`${done}<span> / ${total}</span>`;
+  document.getElementById('vs-pct').textContent=pct+'%';
+  document.getElementById('vs-fill').style.width=pct+'%';
+  document.getElementById('vs-members').textContent=D.members.length;
+  document.getElementById('vs-archive').textContent=arcs;
+
+  // step dots
+  const firstUndone={f:false};
+  document.getElementById('vs-steps').innerHTML=D.curriculum.map(c=>{
+    let cls='';
+    if(c.done)cls='done';
+    else if(!firstUndone.f){cls='current';firstUndone.f=true;}
+    return `<div class="prog-step ${cls}"></div>`;
+  }).join('');
+
+  // curriculum progress bar (curriculum page)
+  document.getElementById('v-prog-txt').textContent=`${done} / ${total} 完了`;
+  document.getElementById('v-prog-fill').style.width=pct+'%';
+
+  // next session
+  if(D.next.date){
+    const dt=new Date(D.next.date+'T00:00:00');
+    const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const WD=['日','月','火','水','木','金','土'];
+    document.getElementById('v-year').textContent=dt.getFullYear();
+    document.getElementById('v-month').textContent=MO[dt.getMonth()];
+    document.getElementById('v-day').textContent=dt.getDate();
+    document.getElementById('v-wday').textContent=WD[dt.getDay()]+'曜日';
+  }
+  document.getElementById('v-next-title').textContent=D.next.title||'未定';
+  document.getElementById('v-next-desc').textContent=D.next.desc||'';
+  document.getElementById('v-members').innerHTML=D.members.map(m=>
+    `<span class="member-chip ${m.role==='lecturer'?'lecturer':''}">${h(m.name)}</span>`
+  ).join('');
+
+  // curriculum list
+  const fu={f:false};
+  document.getElementById('v-ci-list').innerHTML=D.curriculum.map((c,i)=>{
+    let cls='upcoming',lbl='予定',bc='b-upcoming';
+    if(c.done){cls='done';lbl='✓ 完了';bc='b-done';}
+    else if(!fu.f){cls='current';lbl='▶ 次回';bc='b-current';fu.f=true;}
+    return `<div class="ci-item ${cls}">
+      <div class="ci-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="ci-body">
+        <h4>${h(c.title)}<span class="ci-badge ${bc}">${lbl}</span></h4>
+        ${c.tool?`<div class="ci-tool">ツール: <strong>${h(c.tool)}</strong></div>`:''}
+        <div class="ci-desc">${h(c.desc)}</div>
+        ${c.gain?`<div class="ci-gain">${h(c.gain)}</div>`:''}
+      </div></div>`;
+  }).join('');
+
+  // archive
+  const vids=D.youtube.filter(y=>y.url);
+  const ag=document.getElementById('v-arc-grid');
+  ag.innerHTML=!vids.length
+    ?`<div class="arc-empty">📭 まだアーカイブ動画がありません。<br>管理画面からYouTubeのURLを追加してください。</div>`
+    :vids.map((y,i)=>{
+      const vid=ytId(y.url);
+      const thumb=vid?`https://img.youtube.com/vi/${vid}/hqdefault.jpg`:null;
+      return `<div class="arc-card">
+        <div class="yt-thumb" data-url="${h(y.url)}" onclick="openYt(this.dataset.url)">
+          ${thumb?`<img src="${thumb}" alt="">`:' <div class="yt-placeholder">▶</div>'}
+          <div class="yt-overlay"><div class="yt-play-btn">▶</div></div>
+          <div class="yt-open-label">YouTubeで開く ↗</div>
+        </div>
+        <div class="arc-info">
+          <div class="arc-ep">第${i+1}回</div>
+          <div class="arc-title">${h(y.title||'アーカイブ')}</div>
+          <div class="arc-date">${h(y.date||'')}</div>
+        </div></div>`;
+    }).join('');
+
+  // tools
+  document.getElementById('v-tools-grid').innerHTML=D.tools.map(t=>{
+    const p=getPreset(t.key);
+    return `<a class="tool-chip" href="${h(t.url||p.url)}" target="_blank" rel="noopener">
+      <div class="tool-chip-name">${h(t.name||p.name)}</div>
+      <div class="tool-chip-desc">${h(t.desc||p.desc)}</div>
+      <div class="tool-chip-arrow">↗ 開く</div>
+    </a>`;
+  }).join('');
+}
+
+function openYt(url){if(url)window.open(url,'_blank');}
+
+function vShow(id,el){
+  document.querySelectorAll('.v-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+  if(el)el.classList.add('active');
+  else document.querySelectorAll('.nav-links a').forEach(a=>{
+    if((a.getAttribute('onclick')||'').includes(id))a.classList.add('active');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── ADMIN ──
+function renderAdmin(){
+  document.getElementById('a-date').value=D.next.date||'';
+  document.getElementById('a-title').value=D.next.title||'';
+  document.getElementById('a-desc').value=D.next.desc||'';
+
+  document.getElementById('a-members').innerHTML=D.members.map((m,i)=>`
+    <div class="member-row">
+      <input type="text" value="${h(m.name)}" placeholder="名前" oninput="D.members[${i}].name=this.value">
+      <select onchange="D.members[${i}].role=this.value">
+        <option value="member" ${m.role==='member'?'selected':''}>メンバー</option>
+        <option value="lecturer" ${m.role==='lecturer'?'selected':''}>講師</option>
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="removeMember(${i})">削除</button>
+    </div>`).join('');
+
+  document.getElementById('a-ci-list').innerHTML=D.curriculum.map((c,i)=>`
+    <div class="aci-item" id="aci-${i}">
+      <div class="aci-head" onclick="toggleAci(${i})">
+        <input type="checkbox" ${c.done?'checked':''} onclick="event.stopPropagation();D.curriculum[${i}].done=this.checked;renderViewer()">
+        <span class="aci-head-title">${h(c.title)||'（無題）'}</span>
+        <span class="aci-head-badge ${c.done?'b-done':'b-upcoming'}">${c.done?'完了':'未完'}</span>
+        <span class="aci-arrow" id="aci-arr-${i}">▼</span>
+      </div>
+      <div class="aci-body" id="acib-${i}">
+        <div class="form-row"><label>タイトル</label>
+          <input type="text" value="${h(c.title)}" oninput="D.curriculum[${i}].title=this.value;document.querySelector('#aci-${i} .aci-head-title').textContent=this.value||'（無題）'"></div>
+        <div class="form-row"><label>使用ツール</label>
+          <input type="text" value="${h(c.tool)}" placeholder="例：ChatGPT" oninput="D.curriculum[${i}].tool=this.value"></div>
+        <div class="form-row"><label>内容・説明</label>
+          <textarea rows="3" oninput="D.curriculum[${i}].desc=this.value">${h(c.desc)}</textarea></div>
+        <div class="form-row"><label>得られるもの</label>
+          <input type="text" value="${h(c.gain)}" oninput="D.curriculum[${i}].gain=this.value"></div>
+        <div style="text-align:right;margin-top:8px;">
+          <button class="btn btn-danger btn-sm" onclick="removeCi(${i})">削除</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  // tools admin
+  document.getElementById('a-tool-list').innerHTML=D.tools.map((t,i)=>{
+    const p=getPreset(t.key);
+    const svg=TOOL_LOGOS[t.key];
+    const logoPreview=svg
+      ? `<div style="width:36px;height:36px;border-radius:8px;background:${p.bg};padding:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">${svg}</div>`
+      : `<div style="width:36px;height:36px;border-radius:8px;background:#f1f3f5;font-size:1.4rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">🔧</div>`;
+    const presetOptions=TOOL_PRESETS.map(pr=>
+      `<option value="${pr.key}" ${t.key===pr.key?'selected':''}>${pr.name}</option>`
+    ).join('');
+    const isCustom=t.key==='custom';
+    return `<div class="tool-admin-row" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;gap:12px;align-items:flex-start;">
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        ${logoPreview}
+        <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:.65rem;" onclick="moveTool(${i},-1)" ${i===0?'disabled':''}>↑</button>
+        <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:.65rem;" onclick="moveTool(${i},1)" ${i===D.tools.length-1?'disabled':''}>↓</button>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:.84rem;font-family:'Noto Sans JP',sans-serif;" onchange="applyPreset(${i},this.value)">${presetOptions}</select>
+          <button class="btn btn-danger btn-sm" onclick="removeTool(${i})">削除</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="form-row" style="margin:0"><label>表示名</label>
+            <input type="text" value="${h(t.name||p.name)}" oninput="D.tools[${i}].name=this.value;renderViewer()"></div>
+          <div class="form-row" style="margin:0"><label>説明文</label>
+            <input type="text" value="${h(t.desc||p.desc)}" oninput="D.tools[${i}].desc=this.value;renderViewer()"></div>
+        </div>
+        <div class="form-row" style="margin:0"><label>URL（チャット画面）</label>
+          <input type="text" value="${h(t.url||p.url)}" oninput="D.tools[${i}].url=this.value;renderViewer()"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // youtube
+  document.getElementById('a-yt-list').innerHTML=D.youtube.map((y,i)=>`
+    <div class="yt-admin-item">
+      <div class="yt-admin-ep">動画 ${i+1}</div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>YouTube URL</label>
+          <input type="text" value="${h(y.url)}" placeholder="https://youtu.be/..." oninput="D.youtube[${i}].url=this.value"></div>
+        <div class="form-row"><label>タイトル</label>
+          <input type="text" value="${h(y.title)}" placeholder="例：第一回 Notionのすゝめ" oninput="D.youtube[${i}].title=this.value"></div>
+      </div>
+      <div class="form-row"><label>日付（表示用）</label>
+        <input type="text" value="${h(y.date)}" placeholder="例：2025.06.10" oninput="D.youtube[${i}].date=this.value"></div>
+      <button class="btn btn-danger btn-sm" onclick="removeYt(${i})">削除</button>
+    </div>`).join('');
+}
+
+function toggleAci(i){
+  document.getElementById(`acib-${i}`).classList.toggle('open');
+  document.getElementById(`aci-arr-${i}`).classList.toggle('open');
+}
+function addMember(){D.members.push({name:'',role:'member'});renderAdmin();}
+function removeMember(i){D.members.splice(i,1);renderAdmin();}
+function addCi(){
+  D.curriculum.push({title:'',tool:'',desc:'',gain:'',done:false});
+  renderAdmin();
+  setTimeout(()=>{const i=D.curriculum.length-1;document.getElementById(`acib-${i}`)?.classList.add('open');document.getElementById(`aci-arr-${i}`)?.classList.add('open');},50);
+}
+function removeCi(i){if(!confirm('削除しますか？'))return;D.curriculum.splice(i,1);renderAdmin();renderViewer();}
+function addTool(){D.tools.push({key:'custom',name:'',desc:'',url:''});renderAdmin();renderViewer();}
+function removeTool(i){D.tools.splice(i,1);renderAdmin();renderViewer();}
+function applyPreset(i,key){
+  const p=getPreset(key);
+  D.tools[i]={key, name:p.name, desc:p.desc, url:p.url};
+  renderAdmin();renderViewer();
+}
+function moveTool(i,dir){
+  const j=i+dir;
+  if(j<0||j>=D.tools.length)return;
+  [D.tools[i],D.tools[j]]=[D.tools[j],D.tools[i]];
+  renderAdmin();renderViewer();
+}
+function addYt(){D.youtube.push({url:'',title:'',date:''});renderAdmin();}
+function removeYt(i){D.youtube.splice(i,1);renderAdmin();renderViewer();}
+
+function saveAll(){
+  D.next.date=document.getElementById('a-date').value;
+  D.next.title=document.getElementById('a-title').value;
+  D.next.desc=document.getElementById('a-desc').value;
+  save(D);renderViewer();
+  toast('✓ 保存しました。閲覧者ページに反映されました！');
+}
+
+// ── LOGIN ──
+const VIEWER_PW = 'native2026';
+
+function doGate(){
+  const val=document.getElementById('gate-pw').value;
+  if(val===VIEWER_PW){
+    document.getElementById('viewer-gate').classList.remove('open');
+    sessionStorage.setItem('ainb_auth','1');
+    renderViewer();
+  } else {
+    document.getElementById('gate-err').textContent='パスワードが違います';
+    document.getElementById('gate-pw').value='';
+    setTimeout(()=>document.getElementById('gate-pw').focus(),50);
+  }
+}
+
+function openLogin(){document.getElementById('login-pw').value='';document.getElementById('login-err').textContent='';document.getElementById('login-overlay').classList.add('open');setTimeout(()=>document.getElementById('login-pw').focus(),100);}
+function closeLogin(){document.getElementById('login-overlay').classList.remove('open');}
+function doLogin(){
+  if(document.getElementById('login-pw').value===PW){closeLogin();enterAdmin();}
+  else{document.getElementById('login-err').textContent='パスワードが違います';document.getElementById('login-pw').value='';}
+}
+function enterAdmin(){
+  document.getElementById('viewer-nav').style.display='none';
+  document.getElementById('viewer-app').style.display='none';
+  document.getElementById('admin-nav').style.display='flex';
+  document.getElementById('admin-app').style.display='block';
+  renderAdmin();window.scrollTo({top:0});
+}
+function exitAdmin(){
+  document.getElementById('viewer-nav').style.display='flex';
+  document.getElementById('viewer-app').style.display='block';
+  document.getElementById('admin-nav').style.display='none';
+  document.getElementById('admin-app').style.display='none';
+  renderViewer();window.scrollTo({top:0});
+}
+document.getElementById('login-overlay').addEventListener('click',function(e){if(e.target===this)closeLogin();});
+
+// セッション中に認証済みならゲートをスキップ
+if(sessionStorage.getItem('ainb_auth')==='1'){
+  document.getElementById('viewer-gate').classList.remove('open');
+  renderViewer();
+} else {
+  setTimeout(()=>document.getElementById('gate-pw').focus(),100);
+}
+</script>
+</body>
+</html>
